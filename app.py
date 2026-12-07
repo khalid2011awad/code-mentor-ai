@@ -2,10 +2,15 @@ import ast
 import contextlib
 import traceback
 from io import StringIO
+from pathlib import Path
 import streamlit as st
+
+BASE_DIR = Path(__file__).resolve().parent
+LOGO_PATH = BASE_DIR / "logo.png"
 
 st.set_page_config(
     page_title="CodeMentor AI",
+    page_icon=str(LOGO_PATH) if LOGO_PATH.exists() else None,
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -63,7 +68,7 @@ UI_TEXT = {
     "ar": {
         "badge": "🤖 موجه بايثون ذكي",
         "title": "🧠 المحلل والمصحح التفاعلي للأكواد للمبتدئين",
-        "subtitle": "✍️ اكتب كود بايثون، 📍 تتبّع موضع الخطأ بدقة، واحصل على 🪜 خطوات حل منظمة وتلميحات ذكية لاكتشاف الحل بنفسك وتنمية مهاراتك البرمجية.",
+        "subtitle": "✍️ اكتب كود بايثون، 📍 تتبّع موضع الخطأ بدقة، واحصل على 🧭 خطوات حل منظمة وتلميحات ذكية لاكتشاف الحل بنفسك وتنمية مهاراتك البرمجية.",
         "total_errors": "🔢 إجمالي الأخطاء المحللة",
         "top_error": "🔥 الخطأ الأكثر تكراراً",
         "mentor_mode": "🎓 وضع التوجيه التعليمي",
@@ -82,7 +87,7 @@ UI_TEXT = {
         "valid_msg": "✅ الكود سليم وتم تنفيذه دون أخطاء.",
         "output_heading": "📤 مخرجات التنفيذ (Output):",
         "line_word": "📍 السطر",
-        "steps_heading": "🪜 خطوات الحل خطوة بخطوة:",
+        "steps_heading": "🧭 خطوات الحل خطوة بخطوة:",
         "lang_btn": "🌐 English",
         "light_btn": "☀️ وضع فاتح",
         "dark_btn": "🌙 وضع داكن",
@@ -90,7 +95,7 @@ UI_TEXT = {
     "en": {
         "badge": "🤖 Smart Python Mentor",
         "title": "🧠 Interactive Code Analyzer and Debugger for Beginners",
-        "subtitle": "✍️ Write Python code, 📍 pinpoint error locations accurately, and get 🪜 structured step-by-step guidance to solve issues independently.",
+        "subtitle": "✍️ Write Python code, 📍 pinpoint error locations accurately, and get 🧭 structured step-by-step guidance to solve issues independently.",
         "total_errors": "🔢 Total Analyzed Errors",
         "top_error": "🔥 Most Frequent Error",
         "mentor_mode": "🎓 Guidance Mode",
@@ -109,7 +114,7 @@ UI_TEXT = {
         "valid_msg": "✅ The code is valid and executed without errors.",
         "output_heading": "📤 Execution Output:",
         "line_word": "📍 Line",
-        "steps_heading": "🪜 Step-by-Step Solution:",
+        "steps_heading": "🧭 Step-by-Step Solution:",
         "lang_btn": "🌐 العربية",
         "light_btn": "☀️ Light Mode",
         "dark_btn": "🌙 Dark Mode",
@@ -276,6 +281,11 @@ st.markdown(
             margin-bottom: 8px;
             direction: {direction};
             text-align: {text_align};
+        }}
+
+        [data-testid="stImage"] img {{
+            border-radius: 12px;
+            border: 1px solid {BORDER_SILVER};
         }}
 
         .stButton > button[kind="primary"] {{
@@ -486,9 +496,32 @@ def build_report(lang_code: str, total_err: int, top_err: str, counts_dict: dict
     return "\n".join(lines)
 
 
-# الشريط العلوي
-top_left, top_right = st.columns([7.5, 2.5])
-with top_right:
+def render_hero_text() -> None:
+    st.markdown(
+        f"""
+        <div class="hero-box" style="margin-bottom:0; height:100%;">
+            <div class="badge-pink">{t['badge']}</div>
+            <h1 style="margin:0 0 6px 0; font-size:1.85rem; font-weight:800;">{t['title']}</h1>
+            <p style="margin:0; font-size:0.98rem;">{t['subtitle']}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_hero_logo() -> None:
+    st.markdown('<div class="card-box" style="padding:10px; margin-bottom:0;">', unsafe_allow_html=True)
+    st.image(str(LOGO_PATH), use_container_width=True)
+    st.markdown("</div>", unsafe_allow_html=True)
+
+
+# الشريط العلوي: يتماشى مع اللغة (يمين في العربية، يسار في الإنجليزية)
+if is_ar:
+    _, top_controls = st.columns([7.5, 2.5])
+else:
+    top_controls, _ = st.columns([2.5, 7.5])
+
+with top_controls:
     c_lang, c_theme = st.columns(2)
     with c_lang:
         if st.button(t["lang_btn"], key="btn_lang", use_container_width=True):
@@ -500,17 +533,26 @@ with top_right:
             st.session_state.theme_mode = "light" if is_dark else "dark"
             st.rerun()
 
-# الترويسة الرئيسية
-st.markdown(
-    f"""
-    <div class="hero-box">
-        <div class="badge-pink">{t['badge']}</div>
-        <h1 style="margin:0 0 6px 0; font-size:1.85rem; font-weight:800;">{t['title']}</h1>
-        <p style="margin:0; font-size:0.98rem;">{t['subtitle']}</p>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
+# الترويسة الرئيسية مع اللوجو:
+# في العربية: اللوجو على اليمين (العمود الأول) والنص على اليسار (العمود الثاني)
+# في الإنجليزية: النص على اليسار أو اللوجو على اليسار حسب ترتيب الأعمدة
+if LOGO_PATH.exists():
+    if is_ar:
+        col_logo, col_hero = st.columns([1.25, 4.75], gap="medium")
+        with col_logo:
+            render_hero_logo()
+        with col_hero:
+            render_hero_text()
+    else:
+        col_logo, col_hero = st.columns([1.25, 4.75], gap="medium")
+        with col_logo:
+            render_hero_logo()
+        with col_hero:
+            render_hero_text()
+else:
+    render_hero_text()
+
+st.markdown("<br>", unsafe_allow_html=True)
 
 # صف المؤشرات الثلاثة
 top_error = max(st.session_state.error_counts, key=st.session_state.error_counts.get)
