@@ -202,13 +202,11 @@ padding_side = "padding-right" if is_ar else "padding-left"
 emblem_b64 = get_base64_image(EMBLEM_PATH)
 emblem_mime = get_image_mime(EMBLEM_PATH)
 
-# الشعار ثابت في أعلى الصفحة ولا ينزل أو يصعد مع التمرير؛ يتحرك بين اليمين واليسار فقط مع تغير اللغة
-emblem_side_css = "right: 22px; left: auto;" if is_ar else "left: 22px; right: auto;"
-
+# الشعار ثابت في الزاوية اليمنى فقط ولا يتحرك أو يختلط مع الأزرار عند تغيير اللغة
 if emblem_b64:
     st.markdown(
         f"""
-        <div class="pinned-corner-emblem" style="{emblem_side_css}">
+        <div class="pinned-corner-emblem">
             <img src="data:{emblem_mime};base64,{emblem_b64}" alt="School Emblem">
         </div>
         """,
@@ -235,7 +233,7 @@ st.markdown(
         }}
 
         .block-container {{
-            padding-top: 2.6rem !important;
+            padding-top: 2.2rem !important;
             overflow: visible !important;
         }}
 
@@ -250,7 +248,9 @@ st.markdown(
 
         .pinned-corner-emblem {{
             position: absolute !important;
-            top: 54px !important;
+            top: 14px !important;
+            right: 22px !important;
+            left: auto !important;
             z-index: 999999 !important;
             background-color: #FFFFFF !important;
             border: 2px solid {PINK} !important;
