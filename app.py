@@ -202,7 +202,7 @@ padding_side = "padding-right" if is_ar else "padding-left"
 emblem_b64 = get_base64_image(EMBLEM_PATH)
 emblem_mime = get_image_mime(EMBLEM_PATH)
 
-# الشعار ثابت في الزاوية العلوية ولا يتحرك عمودياً؛ يتبدل بين اليمين واليسار فقط مع تغير اللغة
+# الشعار ثابت في أعلى الصفحة ولا ينزل أو يصعد مع التمرير؛ يتحرك بين اليمين واليسار فقط مع تغير اللغة
 emblem_side_css = "right: 22px; left: auto;" if is_ar else "left: 22px; right: auto;"
 
 if emblem_b64:
@@ -226,10 +226,17 @@ st.markdown(
             text-align: {text_align} !important;
             background-color: {BG_MAIN} !important;
             color: {TEXT_PRIMARY} !important;
+            overflow: visible !important;
+        }}
+
+        [data-testid="stAppViewContainer"] {{
+            position: relative !important;
+            overflow-x: hidden !important;
         }}
 
         .block-container {{
             padding-top: 2.6rem !important;
+            overflow: visible !important;
         }}
 
         [data-testid="stHorizontalBlock"] {{
@@ -242,23 +249,31 @@ st.markdown(
         }}
 
         .pinned-corner-emblem {{
-            position: fixed !important;
-            top: 18px !important;
-            z-index: 99999 !important;
-            background-color: #FFFFFF;
-            border: 2px solid {PINK};
-            border-radius: 12px;
-            padding: 4px;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-            pointer-events: none;
+            position: absolute !important;
+            top: 54px !important;
+            z-index: 999999 !important;
+            background-color: #FFFFFF !important;
+            border: 2px solid {PINK} !important;
+            border-radius: 12px !important;
+            padding: 5px !important;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32) !important;
+            pointer-events: none !important;
+            width: 72px !important;
+            height: 72px !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            overflow: hidden !important;
         }}
 
         .pinned-corner-emblem img {{
-            width: 58px;
-            height: 58px;
-            object-fit: contain;
-            display: block;
-            border-radius: 8px;
+            width: 62px !important;
+            height: 62px !important;
+            max-width: 62px !important;
+            max-height: 62px !important;
+            object-fit: contain !important;
+            display: block !important;
+            border-radius: 8px !important;
         }}
 
         .hero-box {{
@@ -379,11 +394,6 @@ st.markdown(
             font-size: 1.05em;
             line-height: 1;
             vertical-align: -0.12em;
-        }}
-
-        [data-testid="stImage"] img {{
-            border-radius: 12px;
-            border: 1px solid {BORDER_SILVER};
         }}
 
         .stButton > button[kind="primary"] {{
