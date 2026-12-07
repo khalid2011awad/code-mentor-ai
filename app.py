@@ -1,4 +1,5 @@
 import ast
+import base64
 import contextlib
 import traceback
 from io import StringIO
@@ -7,6 +8,32 @@ import streamlit as st
 
 BASE_DIR = Path(__file__).resolve().parent
 LOGO_PATH = BASE_DIR / "logo.png"
+
+EMBLEM_CANDIDATES = [
+    BASE_DIR / "emblem.png",
+    BASE_DIR / "school_emblem.png",
+    BASE_DIR / "moe_logo.png",
+    BASE_DIR / "806335689_2791343517929187_5286698868737035979_n.jpg",
+]
+EMBLEM_PATH = next((p for p in EMBLEM_CANDIDATES if p.exists()), None)
+
+
+def get_base64_image(img_path: Path | None) -> str:
+    if not img_path or not img_path.exists():
+        return ""
+    return base64.b64encode(img_path.read_bytes()).decode("utf-8")
+
+
+def get_image_mime(img_path: Path | None) -> str:
+    if not img_path:
+        return "image/png"
+    suffix = img_path.suffix.lower()
+    if suffix in [".jpg", ".jpeg"]:
+        return "image/jpeg"
+    if suffix == ".webp":
+        return "image/webp"
+    return "image/png"
+
 
 st.set_page_config(
     page_title="CodeMentor AI",
@@ -91,6 +118,8 @@ UI_TEXT = {
         "lang_btn": "🌐 English",
         "light_btn": "☀️ وضع فاتح",
         "dark_btn": "🌙 وضع داكن",
+        "school_name": "🏫 مدرسة أبي تمام الثانوية",
+        "made_by": "👨‍💻 صنع بواسطة: خالد عوض القواسمي",
     },
     "en": {
         "badge": "🤖 Smart Python Mentor",
@@ -118,6 +147,8 @@ UI_TEXT = {
         "lang_btn": "🌐 العربية",
         "light_btn": "☀️ Light Mode",
         "dark_btn": "🌙 Dark Mode",
+        "school_name": "🏫 Abi Tammam Secondary School",
+        "made_by": "👨‍💻 Created by: Khaled Awad Al-Qawasmi",
     },
 }
 
@@ -168,17 +199,37 @@ text_align = "right" if is_ar else "left"
 border_side = "border-right" if is_ar else "border-left"
 padding_side = "padding-right" if is_ar else "padding-left"
 
+emblem_b64 = get_base64_image(EMBLEM_PATH)
+emblem_mime = get_image_mime(EMBLEM_PATH)
+
+# الشعار ثابت في الزاوية العلوية ولا يتحرك عمودياً؛ يتبدل بين اليمين واليسار فقط مع تغير اللغة
+emblem_side_css = "right: 22px; left: auto;" if is_ar else "left: 22px; right: auto;"
+
+if emblem_b64:
+    st.markdown(
+        f"""
+        <div class="pinned-corner-emblem" style="{emblem_side_css}">
+            <img src="data:{emblem_mime};base64,{emblem_b64}" alt="School Emblem">
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
 st.markdown(
     f"""
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Fira+Code:wght@400;500;600&display=swap');
 
-        html, body, .stApp, [data-testid="stAppViewContainer"], .main, .block-container {{
+        html, body, .stApp, [data-testid="stAppViewContainer"], .main {{
             font-family: 'Cairo', sans-serif !important;
             direction: {direction} !important;
             text-align: {text_align} !important;
             background-color: {BG_MAIN} !important;
             color: {TEXT_PRIMARY} !important;
+        }}
+
+        .block-container {{
+            padding-top: 2.6rem !important;
         }}
 
         [data-testid="stHorizontalBlock"] {{
@@ -188,6 +239,26 @@ st.markdown(
         [data-testid="column"] {{
             direction: {direction} !important;
             text-align: {text_align} !important;
+        }}
+
+        .pinned-corner-emblem {{
+            position: fixed !important;
+            top: 18px !important;
+            z-index: 99999 !important;
+            background-color: #FFFFFF;
+            border: 2px solid {PINK};
+            border-radius: 12px;
+            padding: 4px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+            pointer-events: none;
+        }}
+
+        .pinned-corner-emblem img {{
+            width: 58px;
+            height: 58px;
+            object-fit: contain;
+            display: block;
+            border-radius: 8px;
         }}
 
         .hero-box {{
@@ -281,6 +352,33 @@ st.markdown(
             margin-bottom: 8px;
             direction: {direction};
             text-align: {text_align};
+        }}
+
+        .footer-box {{
+            background-color: {BG_CARD};
+            border: 1px solid {BORDER_SILVER};
+            border-radius: 14px;
+            padding: 16px 24px;
+            margin-top: 20px;
+            margin-bottom: 12px;
+            direction: {direction};
+            text-align: center;
+        }}
+
+        .footer-row {{
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            line-height: 1.7;
+        }}
+
+        .emoji-badge {{
+            display: inline-block;
+            font-size: 1.05em;
+            line-height: 1;
+            vertical-align: -0.12em;
         }}
 
         [data-testid="stImage"] img {{
@@ -477,6 +575,8 @@ def build_report(lang_code: str, total_err: int, top_err: str, counts_dict: dict
     if lang_code == "ar":
         lines = [
             "📑 تقرير التطور والأنشطة - المحلل والمصحح التفاعلي للأكواد",
+            "🏫 مدرسة أبي تمام الثانوية",
+            "👨‍💻 صنع بواسطة: خالد عوض القواسمي",
             f"🔢 إجمالي الأخطاء المحللة: {total_err}",
             f"🔥 الخطأ الأكثر تكراراً: {top_err}",
             "📊 تفاصيل تكرار الأخطاء:",
@@ -487,6 +587,8 @@ def build_report(lang_code: str, total_err: int, top_err: str, counts_dict: dict
 
     lines = [
         "📑 Progress and Activity Report - Interactive Code Analyzer and Debugger",
+        "🏫 Abi Tammam Secondary School",
+        "👨‍💻 Created by: Khaled Awad Al-Qawasmi",
         f"🔢 Total Analyzed Errors: {total_err}",
         f"🔥 Most Frequent Error: {top_err}",
         "📊 Error Frequency Breakdown:",
@@ -515,7 +617,7 @@ def render_hero_logo() -> None:
     st.markdown("</div>", unsafe_allow_html=True)
 
 
-# الشريط العلوي: يتماشى مع اللغة (يمين في العربية، يسار في الإنجليزية)
+# الشريط العلوي: يتماشى مع اللغة
 if is_ar:
     _, top_controls = st.columns([7.5, 2.5])
 else:
@@ -533,22 +635,13 @@ with top_controls:
             st.session_state.theme_mode = "light" if is_dark else "dark"
             st.rerun()
 
-# الترويسة الرئيسية مع اللوجو:
-# في العربية: اللوجو على اليمين (العمود الأول) والنص على اليسار (العمود الثاني)
-# في الإنجليزية: النص على اليسار أو اللوجو على اليسار حسب ترتيب الأعمدة
+# الترويسة الرئيسية مع اللوجو
 if LOGO_PATH.exists():
-    if is_ar:
-        col_logo, col_hero = st.columns([1.25, 4.75], gap="medium")
-        with col_logo:
-            render_hero_logo()
-        with col_hero:
-            render_hero_text()
-    else:
-        col_logo, col_hero = st.columns([1.25, 4.75], gap="medium")
-        with col_logo:
-            render_hero_logo()
-        with col_hero:
-            render_hero_text()
+    col_logo, col_hero = st.columns([1.25, 4.75], gap="medium")
+    with col_logo:
+        render_hero_logo()
+    with col_hero:
+        render_hero_text()
 else:
     render_hero_text()
 
@@ -572,7 +665,7 @@ with m2:
         f"""
         <div class="metric-card">
             <div class="metric-label">{t['top_error']}</div>
-            <div class="metric-value">🚨 {top_error}</div>
+            <div class="metric-value"><span class="emoji-badge">🚨</span> {top_error}</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -590,8 +683,7 @@ with m3:
 
 st.markdown("<br>", unsafe_allow_html=True)
 
-# العمودان الرئيسيان:
-# في العربية (RTL): العمود الأول يظهر على اليمين (نتيجة التحليل + السجل/التطوير)، والعمود الثاني يظهر على اليسار (الأمثلة + المحرر)
+# العمودان الرئيسيان
 if is_ar:
     col_right_panel, col_left_panel = st.columns([1.15, 1.1], gap="large")
 else:
@@ -637,7 +729,6 @@ with col_left_panel:
     st.markdown("</div>", unsafe_allow_html=True)
 
 with col_right_panel:
-    # 1. نتيجة التحليل وخطوات الحل على اليمين في أعلى العمود
     st.markdown('<div class="card-box">', unsafe_allow_html=True)
     st.markdown(f"### {t['result_title']}")
 
@@ -658,7 +749,7 @@ with col_right_panel:
                 st.markdown(
                     f"""
                     <div class="error-banner">
-                        <strong>🚨 {item['error_type']}</strong> &nbsp;|&nbsp;
+                        <span class="emoji-badge">🚨</span> <strong>{item['error_type']}</strong> &nbsp;|&nbsp;
                         <strong>{t['line_word']} {item['line']}</strong><br>
                         <span style="display:inline-block; margin-top:6px;">{detail_text}</span>
                     </div>
@@ -672,7 +763,7 @@ with col_right_panel:
                         f"""
                         <div class="step-card">
                             <strong>{step_title}</strong><br>
-                            <span style="color:{TEXT_SILVER};">💡 {step_desc}</span>
+                            <span style="color:{TEXT_SILVER};"><span class="emoji-badge">💡</span> {step_desc}</span>
                         </div>
                         """,
                         unsafe_allow_html=True,
@@ -680,7 +771,6 @@ with col_right_panel:
 
     st.markdown("</div>", unsafe_allow_html=True)
 
-    # 2. سجل الأخطاء الأكثر تكراراً والتقرير
     st.markdown('<div class="card-box">', unsafe_allow_html=True)
     st.markdown(f"### {t['freq_title']}")
     max_val = max(st.session_state.error_counts.values()) if st.session_state.error_counts else 1
@@ -688,9 +778,9 @@ with col_right_panel:
         pct = int((count_val / max_val) * 100) if max_val else 0
         st.markdown(
             f"""
-            <div style="display:flex; justify-content:space-between; font-size:0.9rem; font-weight:700;">
-                <span>📌 {err_name}</span>
-                <span>🔢 {count_val} {t['times_unit']}</span>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.9rem; font-weight:700;">
+                <span><span class="emoji-badge">📌</span> {err_name}</span>
+                <span><span class="emoji-badge">🔢</span> {count_val} {t['times_unit']}</span>
             </div>
             <div class="bar-track">
                 <div class="bar-fill" style="width:{pct}%;"></div>
@@ -715,7 +805,6 @@ with col_right_panel:
         st.code(report_content, language="text")
         st.markdown("</div>", unsafe_allow_html=True)
 
-    # 3. التطوير المستقبلي وقابلية التوسع
     st.markdown(
         f"""
         <div class="card-box">
@@ -725,3 +814,22 @@ with col_right_panel:
         """,
         unsafe_allow_html=True,
     )
+
+# التذييل السفلي: محاذاة دقيقة للإيموجي والنصوص بالعربية والإنجليزية
+st.markdown(
+    f"""
+    <div class="footer-box">
+        <div class="footer-row" style="font-size:0.98rem; font-weight:800; color:{TEXT_PRIMARY}; margin-bottom:6px;">
+            <span><span class="emoji-badge">🏫</span> مدرسة أبي تمام الثانوية</span>
+            <span>&bull;</span>
+            <span><span class="emoji-badge">👨‍💻</span> صنع بواسطة: خالد عوض القواسمي</span>
+        </div>
+        <div class="footer-row" style="font-size:0.92rem; font-weight:700; color:{TEXT_SILVER};">
+            <span><span class="emoji-badge">🏫</span> Abi Tammam Secondary School</span>
+            <span>&bull;</span>
+            <span><span class="emoji-badge">👨‍💻</span> Created by: Khaled Awad Al-Qawasmi</span>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
